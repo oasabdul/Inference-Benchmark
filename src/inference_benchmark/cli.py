@@ -30,6 +30,11 @@ from inference_benchmark.errors import (
 )
 from inference_benchmark.log import configure_logging
 from inference_benchmark.profiles import builtin_profiles, export_profiles
+from inference_benchmark.quality import (
+    QualityGate,
+    QualityGateResult,
+    evaluate_quality_gate,
+)
 from inference_benchmark.reports.artifacts import (
     load_run_result,
     write_csv_reports,
@@ -142,6 +147,15 @@ def _print_run_summary(result: Any) -> None:
         "\nToken counts come only from the endpoint usage object. "
         "Percentiles are descriptive; check sample status in the report."
     )
+
+
+def _print_quality_gate(outcome: QualityGateResult) -> None:
+    verdict = "passed" if outcome.passed else "breached"
+    color = "green" if outcome.passed else "red"
+    console.print(f"\n[bold]Quality gate:[/bold] [{color}]{verdict}[/{color}]")
+    for check in outcome.checks:
+        check_color = "green" if check.status == "passed" else "red"
+        console.print(f"  • [{check_color}]{check.message}[/{check_color}]")
 
 
 def _print_comparison(document: dict[str, Any]) -> None:
@@ -299,6 +313,26 @@ def run_command(
         int | None,
         typer.Option("--seed", help="Override the profile seed."),
     ] = None,
+    fail_on_success_rate: Annotated[
+        float | None,
+        typer.Option(
+            "--fail-on-success-rate",
+            help=(
+                "Exit 2 when the measured success rate is below this value "
+                "(0.0-1.0; warm-up excluded)."
+            ),
+        ),
+    ] = None,
+    fail_on_error_rate: Annotated[
+        float | None,
+        typer.Option(
+            "--fail-on-error-rate",
+            help=(
+                "Exit 2 when the measured error rate exceeds this value "
+                "(0.0-1.0; warm-up excluded, cancellations separate)."
+            ),
+        ),
+    ] = None,
     model_revision: Annotated[
         str | None, typer.Option("--model-revision", help="User-supplied model revision.")
     ] = None,
@@ -326,6 +360,10 @@ def run_command(
     """Run a benchmark against an OpenAI-compatible endpoint."""
 
     try:
+        gate = QualityGate(
+            min_success_rate=fail_on_success_rate,
+            max_error_rate=fail_on_error_rate,
+        )
         loaded = _load_selected(config, profile)
         resolved = resolve_profile(loaded.profile, endpoint=endpoint, model=model)
         if seed is not None:
@@ -388,14 +426,22 @@ def run_command(
         error_console.print("\n[yellow]Interrupted; no partial report was written.[/yellow]")
         raise typer.Exit(130) from None
 
+    gate_result = evaluate_quality_gate(result.summary, gate) if gate.enabled else None
+    payload = result.summary_payload()
+    if gate_result is not None:
+        payload["quality_gate"] = gate_result.to_dict()
     if as_json:
-        typer.echo(json.dumps(result.summary_payload(), indent=2))
+        typer.echo(json.dumps(payload, indent=2))
     else:
         _print_run_summary(result)
+        if gate_result is not None:
+            _print_quality_gate(gate_result)
     if result.status != "success":
         if not as_json:
             error_console.print("[red]Benchmark failed: no successful measured requests.[/red]")
         raise typer.Exit(EXIT_BENCHMARK_FAILED)
+    if gate_result is not None and not gate_result.passed:
+        raise typer.Exit(EXIT_REGRESSION)
 
 
 @app.command("report")

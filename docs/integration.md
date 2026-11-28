@@ -105,7 +105,7 @@ A diagnostics tool can consume:
 Exit codes allow automation:
 
 - `1`: benchmark failed;
-- `2`: regression with `--fail-on-regression`;
+- `2`: regression with `--fail-on-regression`, or a breached run quality gate;
 - `3`: config/report error;
 - `4`: endpoint unavailable.
 

@@ -154,6 +154,19 @@ labelled as a measured subset. This is not the aggregate number.
 
 Rates are counts divided by measured attempts. Warm-up is excluded.
 
+## Quality gates
+
+`run` can optionally apply two post-run thresholds:
+
+- `--fail-on-success-rate F`: breach when `rates.success < F`;
+- `--fail-on-error-rate F`: breach when `rates.failure > F`.
+
+Both use the rates defined above, so warm-up is excluded, cancellations are
+not errors, and a zero denominator produces an unavailable (`null`) rate. An
+unavailable rate never passes a configured gate. Thresholds must be between
+`0.0` and `1.0`; comparisons are inclusive at the boundary. A breach exits with
+code `2`, while the reports and `run.json` are still written.
+
 ## Percentiles and sample size
 
 Percentiles use linear interpolation between order statistics (the common

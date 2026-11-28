@@ -54,6 +54,8 @@ Options in addition to the required profile/endpoint/model:
 | `--gpu-metrics` | Enable nvidia-smi sampling |
 | `--gpu-interval SECONDS` | Sampling interval (default 1.0) |
 | `--seed N` | Override the profile seed |
+| `--fail-on-success-rate F` | Exit 2 when the measured success rate is below `F` (0.0–1.0) |
+| `--fail-on-error-rate F` | Exit 2 when the measured error rate exceeds `F` (0.0–1.0) |
 | `--prometheus-url URL` | Optional Prometheus instant snapshots |
 | `--model-revision`, `--quantization`, `--context-length` | User-supplied manifest metadata |
 | `--engine-name`, `--engine-version` | Override engine detection |
@@ -62,6 +64,54 @@ Options in addition to the required profile/endpoint/model:
 
 If neither `--config` nor `--profile` is given, `PAI_CONFIG_FILE` is used. CLI
 endpoint/model values override environment variables and profile values.
+
+### Quality gates
+
+```bash
+inference-benchmark run ... \
+  --fail-on-success-rate 0.99 \
+  --fail-on-error-rate 0.01
+```
+
+`--fail-on-success-rate` is a minimum and `--fail-on-error-rate` is a maximum.
+Both are fractions between `0.0` and `1.0`; a value outside that range is a
+configuration error (exit `3`) and no benchmark starts.
+
+After the run, the gate compares the summary rates and exits with code `2` when
+a threshold is breached. Reports and `run.json` are still written. Passing
+thresholds, or a run without gate options, keeps the normal exit codes. With
+`--json`, the printed payload includes a `quality_gate` object:
+
+```json
+{
+  "quality_gate": {
+    "passed": false,
+    "checks": [
+      {
+        "metric": "success_rate",
+        "measured": 0.5,
+        "threshold": 0.75,
+        "comparison": "minimum",
+        "status": "breached",
+        "message": "success rate 50.00% is below the minimum 75.00%"
+      }
+    ]
+  }
+}
+```
+
+Gate semantics match the summary:
+
+- Warm-up requests are excluded from the denominator.
+- The success rate is `success / measured attempts`; the error rate is
+  `error / measured attempts`.
+- Cancelled requests are counted separately and do not count as errors.
+- A rate is unavailable when there are zero measured attempts. An unavailable
+  rate cannot pass a configured gate, but a run with no successful measured
+  requests already exits `1` before the gate is considered.
+
+Comparisons are inclusive at the boundary: a success rate equal to the minimum
+passes, and an error rate equal to the maximum passes.
 
 ### Endpoint URL forms
 
@@ -220,6 +270,6 @@ authorization headers are never logged.
 |---|---|
 | `0` | Success; no regression |
 | `1` | Benchmark failed; no successful measured requests (report written) |
-| `2` | Regression detected and `--fail-on-regression` was supplied |
+| `2` | Regression detected with `--fail-on-regression`, or a run quality gate was breached |
 | `3` | Configuration, validation, usage, report, or comparison input error |
 | `4` | Endpoint unavailable before load generation |

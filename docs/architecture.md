@@ -134,6 +134,8 @@ Expected failures are typed:
 - failed benchmark (zero successful measured requests) → exit 1, report still
   written
 - regression with `--fail-on-regression` → exit 2
+- quality gate breached with `--fail-on-success-rate` or `--fail-on-error-rate`
+  → exit 2
 
 Unexpected client exceptions are converted into per-request `client_error`
 records rather than crashing the run. Report I/O errors are reported as

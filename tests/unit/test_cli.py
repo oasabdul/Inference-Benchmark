@@ -203,6 +203,179 @@ def test_run_failed_benchmark(tmp_path: Path, mock_server) -> None:
     assert payload["summary"]["counts"]["success"] == 0
 
 
+def _mixed_outcome_profile(
+    path: Path,
+    *,
+    num_requests: int = 4,
+    warmup_requests: int = 0,
+    texts: list[str] | None = None,
+) -> Path:
+    return write_profile(
+        path,
+        num_requests=num_requests,
+        warmup_requests=warmup_requests,
+        concurrency=1,
+        input={
+            "mode": "pool",
+            "tokens": None,
+            "text": None,
+            "texts": texts or ["ok", "__HTTP_500__"],
+        },
+        output={"max_tokens": 4},
+    )
+
+
+def _run_profile(
+    profile: Path,
+    mock_server,
+    output: Path,
+    *extra: str,
+):
+    return runner.invoke(
+        app,
+        [
+            "run",
+            "--config",
+            str(profile),
+            "--endpoint",
+            mock_server.base_url,
+            "--model",
+            "mock-llm",
+            "--output",
+            str(output),
+            *extra,
+        ],
+    )
+
+
+def test_run_quality_gate_passes_at_boundary(tmp_path: Path, mock_server) -> None:
+    profile = _mixed_outcome_profile(tmp_path / "profile.yaml")
+    output = tmp_path / "runs"
+    result = _run_profile(
+        profile,
+        mock_server,
+        output,
+        "--fail-on-success-rate",
+        "0.5",
+        "--fail-on-error-rate",
+        "0.5",
+        "--json",
+    )
+    assert result.exit_code == 0, result.output
+    payload = json.loads(result.output)
+    assert payload["status"] == "success"
+    assert payload["summary"]["counts"]["success"] == 2
+    assert payload["summary"]["counts"]["failure"] == 2
+    gate = payload["quality_gate"]
+    assert gate["passed"] is True
+    assert [check["status"] for check in gate["checks"]] == ["passed", "passed"]
+    assert gate["checks"][0]["measured"] == 0.5
+    assert gate["checks"][1]["measured"] == 0.5
+    assert Path(payload["run_dir"], "run.json").exists()
+
+
+def test_run_quality_gate_success_rate_breach(tmp_path: Path, mock_server) -> None:
+    profile = _mixed_outcome_profile(tmp_path / "profile.yaml")
+    output = tmp_path / "runs"
+    result = _run_profile(
+        profile,
+        mock_server,
+        output,
+        "--fail-on-success-rate",
+        "0.75",
+        "--json",
+    )
+    assert result.exit_code == 2, result.output
+    payload = json.loads(result.output)
+    assert payload["status"] == "success"
+    assert payload["quality_gate"]["passed"] is False
+    check = payload["quality_gate"]["checks"][0]
+    assert check["metric"] == "success_rate"
+    assert check["status"] == "breached"
+    assert check["measured"] == 0.5
+    assert Path(payload["run_dir"], "report.html").exists()
+
+
+def test_run_quality_gate_error_rate_breach(tmp_path: Path, mock_server) -> None:
+    profile = _mixed_outcome_profile(tmp_path / "profile.yaml")
+    result = _run_profile(
+        profile,
+        mock_server,
+        tmp_path / "runs",
+        "--fail-on-error-rate",
+        "0.49",
+    )
+    assert result.exit_code == 2, result.output
+    assert "Quality gate:" in result.output
+    assert "breached" in result.output
+    assert "exceeds the maximum" in result.output
+
+
+def test_run_quality_gate_warmup_is_excluded(tmp_path: Path, mock_server) -> None:
+    profile = _mixed_outcome_profile(
+        tmp_path / "profile.yaml",
+        num_requests=4,
+        warmup_requests=2,
+        texts=["__HTTP_500__", "ok"],
+    )
+    result = _run_profile(
+        profile,
+        mock_server,
+        tmp_path / "runs",
+        "--fail-on-success-rate",
+        "0.5",
+        "--json",
+    )
+    assert result.exit_code == 0, result.output
+    counts = json.loads(result.output)["summary"]["counts"]
+    assert counts["total"] == 4
+    assert counts["warmup_excluded"] == 2
+    assert counts["success"] == 2
+    assert counts["failure"] == 2
+    assert json.loads(result.output)["quality_gate"]["passed"] is True
+
+
+@pytest.mark.parametrize(
+    ("option", "value"),
+    [
+        ("--fail-on-success-rate", "-0.1"),
+        ("--fail-on-success-rate", "1.5"),
+        ("--fail-on-error-rate", "-0.01"),
+        ("--fail-on-error-rate", "1.01"),
+    ],
+)
+def test_run_quality_gate_invalid_threshold(
+    tmp_path: Path, mock_server, option: str, value: str
+) -> None:
+    profile = _mixed_outcome_profile(tmp_path / "profile.yaml")
+    output = tmp_path / "runs"
+    result = _run_profile(profile, mock_server, output, option, value, "--json")
+    assert result.exit_code == 3, result.output
+    payload = json.loads(result.output)
+    assert "between 0.0 and 1.0" in payload["error"]["message"]
+    assert not output.exists()
+
+
+def test_run_quality_gate_does_not_mask_failed_run(tmp_path: Path, mock_server) -> None:
+    profile = _mixed_outcome_profile(
+        tmp_path / "profile.yaml",
+        num_requests=2,
+        texts=["__HTTP_500__"],
+    )
+    result = _run_profile(
+        profile,
+        mock_server,
+        tmp_path / "runs",
+        "--fail-on-success-rate",
+        "0.5",
+        "--json",
+    )
+    assert result.exit_code == 1, result.output
+    payload = json.loads(result.output)
+    assert payload["status"] == "failed"
+    assert payload["summary"]["rates"]["success"] == 0.0
+
+
 def test_report_json(sample_run) -> None:
     result = runner.invoke(app, ["report", str(sample_run.run_dir), "--format", "json"])
     assert result.exit_code == 0

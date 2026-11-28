@@ -47,6 +47,7 @@ No GPU, model download, Docker image, or external service is required.
 - Self-contained HTML with inline SVG charts; JSON with per-request records in a
   separate JSONL file; per-request and summary CSV.
 - Run compatibility checks and configurable regression detection.
+- Optional success-rate and error-rate quality gates with a typed exit code.
 - Typed exit codes for automation.
 - Deterministic offline mock server and a laptop-friendly demo.
 - Tests without GPU or external services; GPU and external tests are marked and
@@ -245,6 +246,7 @@ Configuration reference: [docs/configuration.md](docs/configuration.md).
 inference-benchmark profiles [--json] [--export DIR]
 inference-benchmark run --config PROFILE --endpoint URL --model MODEL [--output DIR] [--gpu-metrics] [--json]
 inference-benchmark run --profile NAME --endpoint URL --model MODEL [--output DIR]
+inference-benchmark run ... [--fail-on-success-rate 0.0-1.0] [--fail-on-error-rate 0.0-1.0]
 inference-benchmark validate --config PROFILE [--json]
 inference-benchmark report RUN_DIR [--format html|json|csv] [--output PATH]
 inference-benchmark compare RUN1 RUN2 [--output DIR] [--json] [--regression-threshold 0.10] [--fail-on-regression]
@@ -258,7 +260,7 @@ Exit codes:
 |---|---|
 | `0` | Success, or comparison without a regression |
 | `1` | Benchmark failed (no successful measured requests; report is still written) |
-| `2` | Regression detected with `--fail-on-regression` |
+| `2` | Regression detected with `--fail-on-regression`, or a run quality gate was breached |
 | `3` | Configuration, profile, usage, or report error |
 | `4` | Endpoint unavailable before load generation started |
 

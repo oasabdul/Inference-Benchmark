@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `run --fail-on-success-rate F` and `--fail-on-error-rate F` quality gates.
+  Configured thresholds are compared with the measured summary rates (warm-up
+  excluded) after reports are written; a breach exits with code `2`, and
+  `--json` includes a `quality_gate` object with each check.
+
 ## [0.1.0] — 2026-11-28
 
 ### Added
@@ -42,5 +49,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Apache-2.0 licence, security policy, contributing guide, Makefile, environment
   example, and complete documentation.
 
-[Unreleased]: https://github.com/oasabdul/inference-benchmark/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/oasabdul/inference-benchmark/releases/tag/v0.1.0
+[Unreleased]: https://github.com/oasabdul/Inference-Benchmark/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/oasabdul/Inference-Benchmark/releases/tag/v0.1.0

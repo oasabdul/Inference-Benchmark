@@ -79,6 +79,9 @@ Typer `CliRunner` tests invoke commands in-process. They cover:
 - version, profiles (human and JSON), export;
 - validation success and exit code 3 for invalid/missing profiles;
 - successful run with JSON summary and artifact existence;
+- success-rate and error-rate quality gates: pass, breach (exit code 2),
+  boundary values, warm-up exclusion, invalid thresholds (exit code 3), and the
+  `quality_gate` JSON payload;
 - failed benchmark exit code 1;
 - endpoint unavailable exit code 4;
 - report regeneration (HTML/JSON/CSV);
