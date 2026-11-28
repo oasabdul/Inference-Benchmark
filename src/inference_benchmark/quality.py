@@ -104,14 +104,10 @@ def _minimum_check(measured: float | None, threshold: float) -> GateCheck:
         )
     if measured >= threshold:
         status = "passed"
-        message = (
-            f"success rate {measured * 100:.2f}% meets the minimum {threshold * 100:.2f}%"
-        )
+        message = f"success rate {measured * 100:.2f}% meets the minimum {threshold * 100:.2f}%"
     else:
         status = "breached"
-        message = (
-            f"success rate {measured * 100:.2f}% is below the minimum {threshold * 100:.2f}%"
-        )
+        message = f"success rate {measured * 100:.2f}% is below the minimum {threshold * 100:.2f}%"
     return GateCheck(
         metric="success_rate",
         measured=measured,
@@ -151,9 +147,7 @@ def _maximum_check(measured: float | None, threshold: float) -> GateCheck:
     )
 
 
-def evaluate_quality_gate(
-    summary: dict[str, Any], gate: QualityGate
-) -> QualityGateResult:
+def evaluate_quality_gate(summary: dict[str, Any], gate: QualityGate) -> QualityGateResult:
     """Compare the summary's measured rates with the configured thresholds."""
 
     rates = summary.get("rates") or {}
