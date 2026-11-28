@@ -1,0 +1,52 @@
+# Predefined inference-benchmark workload profile.
+# Copy and edit this file to define a site-specific workload.
+
+apiVersion: pai/v1
+kind: BenchmarkProfile
+metadata:
+  name: mixed
+spec:
+  description: Open-loop mixed chat, coding, and long-context prompts at two requests
+    per second.
+  assumptions:
+  - 'Requests arrive according to a fixed-interval open-loop model: 0.5 seconds between
+    dispatches (two requests per second), not real user think time, randomness, or
+    a fitted arrival process.'
+  - A fixed pool of three text prompts is selected round-robin, so input token counts
+    vary by prompt and are taken from server usage when reported.
+  - At most eight requests are in flight. If offered load exceeds capacity, client
+    scheduling delay is recorded per request but is not reported as endpoint queue
+    time.
+  - Text mode is exact and reproducible; the prompts are synthetic and contain no
+    private data.
+  concurrency: 8
+  num_requests: 60
+  warmup_requests: 6
+  arrival:
+    mode: open
+    rate_per_second: 2.0
+  input:
+    mode: pool
+    tokens: null
+    text: null
+    texts:
+    - Explain in two paragraphs why batching improves accelerator utilization for
+      large language model inference. Mention prefill and decode phases.
+    - Write a Python function named merge_intervals that merges overlapping closed
+      integer intervals. Include docstring, type hints, and three example assertions.
+    - Summarize the operational trade-offs between running one large model replica
+      and several smaller replicas on the same GPU server. Cover memory, latency,
+      throughput, failure isolation, and scheduling.
+  output:
+    max_tokens: 256
+  stream: true
+  request_timeout_seconds: 180.0
+  model: null
+  endpoint: null
+  seed: 0
+  temperature: 0.0
+  include_usage: true
+  model_metadata:
+    revision: null
+    quantization: null
+    context_length: null

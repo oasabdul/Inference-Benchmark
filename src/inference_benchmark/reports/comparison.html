@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inference benchmark comparison — {{ document.run1.run_id }} vs {{ document.run2.run_id }}</title>
+<style>
+  :root { --ink:#111827; --muted:#6b7280; --line:#e5e7eb; --bg:#f7f8fa; --card:#fff;
+          --ok:#166534; --okbg:#dcfce7; --warn:#92400e; --warnbg:#fef3c7;
+          --err:#991b1b; --errbg:#fee2e2; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+         font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; line-height:1.5; }
+  .wrap { max-width:1120px; margin:0 auto; padding:28px 20px 56px; }
+  h1 { font-size:1.7rem; margin:0 0 8px; letter-spacing:-0.02em; }
+  h2 { font-size:1.16rem; margin:32px 0 12px; }
+  h3 { font-size:0.98rem; margin:18px 0 8px; }
+  p { margin:8px 0; }
+  code,.mono { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:0.88em; }
+  .subtle { color:var(--muted); }
+  .badge { display:inline-block; padding:2px 9px; border-radius:999px; font-size:0.78rem;
+           font-weight:600; background:var(--okbg); color:var(--ok); }
+  .badge.warn { background:var(--warnbg); color:var(--warn); }
+  .badge.error { background:var(--errbg); color:var(--err); }
+  .badge.neutral { background:#e0e7ff; color:#3730a3; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:12px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px;
+          padding:14px 16px; }
+  .card .label { font-size:0.76rem; text-transform:uppercase; letter-spacing:0.06em;
+                 color:var(--muted); }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:10px;
+           padding:8px 16px 14px; }
+  .warnings { background:var(--warnbg); border:1px solid #fde68a; color:#78350f;
+              border-radius:10px; padding:12px 18px; margin:16px 0; }
+  .warnings ul { margin:6px 0 0; padding-left:20px; }
+  table { width:100%; border-collapse:collapse; font-size:0.88rem; }
+  th { text-align:left; font-weight:600; color:var(--muted); border-bottom:1px solid var(--line);
+       padding:8px 6px; white-space:nowrap; }
+  td { border-bottom:1px solid var(--line); padding:7px 6px; vertical-align:top; }
+  tbody tr:last-child td { border-bottom:none; }
+  .num { text-align:right; font-variant-numeric:tabular-nums; }
+  .ok { color:var(--ok); } .warn { color:var(--warn); } .error { color:var(--err); }
+  .scroll { overflow-x:auto; }
+  dl.kv { display:grid; grid-template-columns:max-content 1fr; gap:6px 18px; margin:0;
+          font-size:0.9rem; }
+  dl.kv dt { color:var(--muted); }
+  dl.kv dd { margin:0; overflow-wrap:anywhere; }
+  footer { margin-top:40px; padding-top:16px; border-top:1px solid var(--line);
+           color:var(--muted); font-size:0.8rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Inference benchmark comparison</h1>
+<p>
+  <code>{{ document.run1.run_id }}</code> → <code>{{ document.run2.run_id }}</code>
+  {% if document.verdict == 'regression' %}<span class="badge error">regression</span>
+  {% elif document.verdict == 'not_directly_comparable' %}<span class="badge warn">not directly comparable</span>
+  {% elif document.verdict == 'improvement' %}<span class="badge">improvement</span>
+  {% else %}<span class="badge neutral">stable</span>{% endif %}
+  <span class="badge neutral">threshold {{ document.threshold|pct }}</span>
+</p>
+<p class="subtle">Generated {{ document.generated_at }} by inference-benchmark {{ version }}.
+  Run 1 is the baseline; run 2 is the candidate.</p>
+
+{% if document.warnings %}
+<div class="warnings">
+  <strong>Warnings and interpretation</strong>
+  <ul>{% for warning in document.warnings %}<li>{{ warning }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+
+<div class="grid">
+  {% for run in [document.run1, document.run2] %}
+  <div class="card">
+    <div class="label">run {{ loop.index }}</div>
+    <p><code>{{ run.run_id }}</code><br>
+      <span class="subtle">{{ run.created_at }}</span></p>
+    <dl class="kv">
+      <dt>Profile</dt><dd>{{ run.profile }}</dd>
+      <dt>Model</dt><dd><code>{{ run.model }}</code></dd>
+      <dt>Endpoint</dt><dd><code>{{ run.endpoint }}</code></dd>
+      <dt>Runtime</dt><dd>{{ run.engine or "unknown" }}{% if run.engine_version %} {{ run.engine_version }}{% endif %}</dd>
+      <dt>Status</dt><dd>{{ run.status }}</dd>
+    </dl>
+  </div>
+  {% endfor %}
+</div>
+
+<h2>Compatibility</h2>
+<p class="subtle">
+  {% if document.comparable %}The compatibility checks allow a direct comparison.
+  {% else %}The runs differ materially. Direct comparison is refused and no regression flags are raised.
+  {% endif %}
+</p>
+<div class="panel scroll">
+<table>
+  <thead><tr><th>Field</th><th>Run 1</th><th>Run 2</th><th>Status</th><th>Material</th><th>Note</th></tr></thead>
+  <tbody>
+  {% for check in document.compatibility_checks %}
+    <tr>
+      <td>{{ check.field }}</td>
+      <td>{{ check.run1 if check.run1 is not none else "not recorded" }}</td>
+      <td>{{ check.run2 if check.run2 is not none else "not recorded" }}</td>
+      <td class="{% if check.status == 'different' %}error{% elif check.status == 'unknown' %}warn{% elif check.status == 'match' %}ok{% endif %}">{{ check.status }}</td>
+      <td>{{ "yes" if check.material else "no" }}</td>
+      <td>{{ check.note or "" }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+
+<h2>Metric deltas</h2>
+<div class="panel scroll">
+<table>
+  <thead><tr><th>Metric</th><th class="num">Run 1</th><th class="num">Run 2</th>
+    <th class="num">Delta</th><th class="num">Delta %</th><th class="num">n</th>
+    <th>Status</th><th>Warning</th></tr></thead>
+  <tbody>
+  {% for metric in document.metrics %}
+    <tr>
+      <td>{{ metric.label }}</td>
+      <td class="num">{% if metric.run1 is not none %}{% if metric.unit == 'fraction' %}{{ metric.run1|pct }}{% else %}{{ metric.run1|fmt }}{% endif %}{% else %}<span class="error">unavailable</span>{% endif %}</td>
+      <td class="num">{% if metric.run2 is not none %}{% if metric.unit == 'fraction' %}{{ metric.run2|pct }}{% else %}{{ metric.run2|fmt }}{% endif %}{% else %}<span class="error">unavailable</span>{% endif %}</td>
+      <td class="num">{% if metric.delta is not none %}{% if metric.unit == 'fraction' %}{{ metric.delta|pct }}{% else %}{{ metric.delta|fmt }}{% endif %}{% else %}-{% endif %}</td>
+      <td class="num">{% if metric.delta_percent is not none %}{{ metric.delta_percent|fmt }}%{% else %}-{% endif %}</td>
+      <td class="num">{{ metric.sample_count }}</td>
+      <td class="{% if metric.status == 'regression' %}error{% elif metric.status == 'improvement' %}ok{% elif metric.status in ['insufficient_samples','not_directly_comparable'] %}warn{% endif %}">{{ metric.status }}</td>
+      <td>{{ metric.warning or "" }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="subtle">A throughput drop or latency increase at or beyond the configured threshold is
+flagged as a regression. Flags are threshold observations, not statistical significance tests.
+Runs with fewer than 20 samples for a metric are marked <code>insufficient_samples</code> and are
+never flagged.</p>
+
+<h2>Interpretation</h2>
+<div class="panel">
+  <dl class="kv">
+    <dt>Verdict</dt><dd>{{ document.verdict }}</dd>
+    <dt>Comparable</dt><dd>{{ document.comparable }}</dd>
+    <dt>Regressions</dt><dd>{{ document.regressions|join(', ') or "none" }}</dd>
+    <dt>Improvements</dt><dd>{{ document.improvements|join(', ') or "none" }}</dd>
+    <dt>Threshold</dt><dd>{{ document.threshold|pct }}</dd>
+  </dl>
+  <ul>
+    {% for note in document.notes %}<li>{{ note }}</li>{% endfor %}
+  </ul>
+</div>
+
+<footer>
+  Self-contained comparison report: no external scripts, stylesheets, fonts, or CDNs.
+  Values marked unavailable were not measured. A regression flag does not establish causation or
+  statistical significance.
+</footer>
+</div>
+</body>
+</html>

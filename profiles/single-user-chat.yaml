@@ -1,0 +1,43 @@
+# Predefined inference-benchmark workload profile.
+# Copy and edit this file to define a site-specific workload.
+
+apiVersion: pai/v1
+kind: BenchmarkProfile
+metadata:
+  name: single-user-chat
+spec:
+  description: One interactive chat user issuing sequential requests.
+  assumptions:
+  - Concurrency is one, so this measures single-stream latency rather than capacity.
+  - Input length targets 256 tokens using deterministic synthetic filler text and
+    an approximate four characters per token; the server's usage.prompt_tokens is
+    the authoritative measured count when present.
+  - Output is capped at 128 tokens; generation may stop earlier at EOS.
+  - TTFT and ITL require streaming. Inter-token latency is measured between SSE content
+    chunks; one chunk may contain more than one token.
+  - Model, quantization, runtime, and hardware are supplied at run time and are not
+    assumed by the profile.
+  concurrency: 1
+  num_requests: 20
+  warmup_requests: 3
+  arrival:
+    mode: closed
+    rate_per_second: null
+  input:
+    mode: tokens
+    tokens: 256
+    text: null
+    texts: null
+  output:
+    max_tokens: 128
+  stream: true
+  request_timeout_seconds: 120.0
+  model: null
+  endpoint: null
+  seed: 0
+  temperature: 0.0
+  include_usage: true
+  model_metadata:
+    revision: null
+    quantization: null
+    context_length: null

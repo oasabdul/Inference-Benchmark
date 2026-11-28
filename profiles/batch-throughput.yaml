@@ -1,0 +1,42 @@
+# Predefined inference-benchmark workload profile.
+# Copy and edit this file to define a site-specific workload.
+
+apiVersion: pai/v1
+kind: BenchmarkProfile
+metadata:
+  name: batch-throughput
+spec:
+  description: High-concurrency non-streaming batch requests for throughput measurement.
+  assumptions:
+  - Responses are non-streaming, so first-token time and inter-token latency are unavailable
+    by construction; end-to-end latency and aggregate throughput remain valid.
+  - Thirty-two requests are in flight, which favours throughput over interactive latency
+    and may cause server-side queueing.
+  - Input targets 256 tokens and output is capped at 128 tokens using deterministic
+    synthetic prompts.
+  - Batch clients often retry; this benchmark intentionally performs no retries so
+    failures are visible and latency is not hidden by retry policy.
+  concurrency: 32
+  num_requests: 256
+  warmup_requests: 8
+  arrival:
+    mode: closed
+    rate_per_second: null
+  input:
+    mode: tokens
+    tokens: 256
+    text: null
+    texts: null
+  output:
+    max_tokens: 128
+  stream: false
+  request_timeout_seconds: 300.0
+  model: null
+  endpoint: null
+  seed: 0
+  temperature: 0.0
+  include_usage: true
+  model_metadata:
+    revision: null
+    quantization: null
+    context_length: null

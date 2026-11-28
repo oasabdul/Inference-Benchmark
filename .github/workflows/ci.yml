@@ -1,0 +1,104 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Python ${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install Python
+        run: uv python install ${{ matrix.python-version }}
+
+      - name: Create environment
+        run: uv venv --python ${{ matrix.python-version }}
+
+      - name: Install project
+        run: uv pip install -e '.[dev]'
+
+      - name: Lint
+        run: uv run ruff check .
+
+      - name: Format check
+        run: uv run ruff format --check .
+
+      - name: Type check
+        run: uv run mypy src
+
+      - name: Tests (no GPU / no external services)
+        run: uv run pytest -m "not integration and not gpu" -q
+
+      - name: Build package
+        run: uv build
+
+      - name: Inspect wheel contents
+        run: |
+          uv run python - <<'PY'
+          import zipfile
+          from pathlib import Path
+          wheel = next(Path("dist").glob("*.whl"))
+          with zipfile.ZipFile(wheel) as archive:
+              names = archive.namelist()
+          assert any(name.endswith("reports/template.html") for name in names)
+          assert any(name.endswith("reports/comparison.html") for name in names)
+          print(f"{wheel.name}: {len(names)} files")
+          PY
+
+  demo:
+    name: Offline demo smoke test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install Python
+        run: uv python install 3.13
+
+      - name: Create environment
+        run: uv venv --python 3.13
+
+      - name: Install project
+        run: uv pip install -e '.[dev]'
+
+      - name: Run demo
+        run: ./examples/demo.sh
+
+      - name: Verify demo artifacts
+        run: |
+          test -f examples/demo-output/comparison/comparison.json
+          test -f examples/demo-output/comparison/comparison.html
+          find examples/demo-output -name report.html | grep -q report.html
+          find examples/demo-output -name requests.csv | grep -q requests.csv
+          find examples/demo-output -name summary.csv | grep -q summary.csv
+
+      - name: Upload demo reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: demo-reports
+          path: examples/demo-output
+          retention-days: 7

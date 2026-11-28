@@ -1,0 +1,42 @@
+# Predefined inference-benchmark workload profile.
+# Copy and edit this file to define a site-specific workload.
+
+apiVersion: pai/v1
+kind: BenchmarkProfile
+metadata:
+  name: coding-assistant
+spec:
+  description: Longer single-turn coding assistant completions with moderate concurrency.
+  assumptions:
+  - Each request is one user instruction and one long completion; tool calls, multi-turn
+    editing, and repository context are out of scope.
+  - The synthetic prompt targets 1024 input tokens by character approximation, not
+    a real source file or tokenizer count.
+  - Output is capped at 512 tokens, so prefill-dominated and decode-dominated phases
+    both contribute to end-to-end latency.
+  - Four concurrent streams approximate a small team; the profile does not model per-user
+    think time.
+  concurrency: 4
+  num_requests: 40
+  warmup_requests: 4
+  arrival:
+    mode: closed
+    rate_per_second: null
+  input:
+    mode: tokens
+    tokens: 1024
+    text: null
+    texts: null
+  output:
+    max_tokens: 512
+  stream: true
+  request_timeout_seconds: 180.0
+  model: null
+  endpoint: null
+  seed: 0
+  temperature: 0.0
+  include_usage: true
+  model_metadata:
+    revision: null
+    quantization: null
+    context_length: null

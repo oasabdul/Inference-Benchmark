@@ -1,0 +1,42 @@
+# Predefined inference-benchmark workload profile.
+# Copy and edit this file to define a site-specific workload.
+
+apiVersion: pai/v1
+kind: BenchmarkProfile
+metadata:
+  name: long-context
+spec:
+  description: Long-prompt requests that stress prefill and KV-cache capacity.
+  assumptions:
+  - The synthetic prompt targets 8192 input tokens using a character approximation,
+    about 32768 characters. It is not a tokenizer-exact count and is not a real document.
+  - The deployed model context window must be at least the generated prompt plus max_tokens;
+    the benchmark does not discover or assume the context limit.
+  - Two requests are concurrent to limit host memory pressure during ad-hoc runs;
+    this is not a maximum-capacity test.
+  - Long prompts can trigger server-side queueing before first token; queue time is
+    only reported when the endpoint exposes it.
+  concurrency: 2
+  num_requests: 20
+  warmup_requests: 2
+  arrival:
+    mode: closed
+    rate_per_second: null
+  input:
+    mode: tokens
+    tokens: 8192
+    text: null
+    texts: null
+  output:
+    max_tokens: 128
+  stream: true
+  request_timeout_seconds: 300.0
+  model: null
+  endpoint: null
+  seed: 0
+  temperature: 0.0
+  include_usage: true
+  model_metadata:
+    revision: null
+    quantization: null
+    context_length: null
