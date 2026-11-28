@@ -109,7 +109,7 @@ profiles by construction.
 ## Quick start
 
 ```bash
-cd private-ai-infra/inference-benchmark
+cd inference-benchmark
 uv venv
 uv pip install -e '.[dev]'
 

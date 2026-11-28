@@ -13,7 +13,7 @@
 ## From a checkout with uv
 
 ```bash
-cd private-ai-infra/inference-benchmark
+cd inference-benchmark
 uv venv
 uv pip install -e '.[dev]'
 uv run inference-benchmark version
