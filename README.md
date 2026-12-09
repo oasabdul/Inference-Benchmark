@@ -396,6 +396,7 @@ Copyright 2026 Abdul Rahman.
 - [Reproducibility](docs/reproducibility.md)
 - [Comparison and regression](docs/comparison.md)
 - [GPU and host telemetry](docs/gpu-telemetry.md)
+- [FAQ](docs/faq.md)
 - [Troubleshooting](docs/troubleshooting.md)
 - [Development](docs/development.md)
 - [Testing](docs/testing.md)
