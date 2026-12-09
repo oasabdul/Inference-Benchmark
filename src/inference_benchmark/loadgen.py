@@ -67,11 +67,12 @@ def _http_error(body: bytes, status: int) -> tuple[str | None, str]:
     """Extract a bounded error message without retaining response content."""
 
     code: str | None = None
-    message = f"HTTP {status} response ({len(body)} bytes)"
+    default_message = f"HTTP {status} response ({len(body)} bytes)"
+    message = default_message
     try:
         payload = json.loads(body)
     except (json.JSONDecodeError, UnicodeDecodeError):
-        return None, message
+        return None, default_message
     if isinstance(payload, dict):
         error = payload.get("error")
         if isinstance(error, dict):
@@ -81,7 +82,9 @@ def _http_error(body: bytes, status: int) -> tuple[str | None, str]:
             candidate_message = error.get("message")
             if isinstance(candidate_message, str):
                 message = candidate_message
-    return code, truncate_message(message) or message
+        elif isinstance(error, str):
+            message = error
+    return code, truncate_message(message) or default_message
 
 
 async def _read_bounded(response: httpx.Response, limit: int) -> tuple[bytes, bool]:

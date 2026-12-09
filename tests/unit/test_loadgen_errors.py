@@ -82,6 +82,23 @@ async def test_invalid_nonstream_json_is_error() -> None:
     assert record.output_tokens is None
 
 
+async def test_http_error_string_envelope_uses_server_message() -> None:
+    transport = httpx.MockTransport(
+        lambda request: httpx.Response(429, json={"error": "rate limited"})
+    )
+    sink: list[RequestRecord] = []
+    executor = _executor(transport, sink)
+
+    record = await executor.execute(_spec(), time.perf_counter())
+    await executor.client.aclose()
+
+    assert record.status == "error"
+    assert record.http_status == 429
+    assert record.error_type == "http_429"
+    assert record.error_code is None
+    assert record.error_message == "rate limited"
+
+
 @pytest.mark.parametrize("rate", [0.0, -1.0])
 async def test_open_loop_rejects_nonpositive_rate(rate: float) -> None:
     executor = cast(RequestExecutor, None)

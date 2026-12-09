@@ -14,6 +14,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   excluded) after reports are written; a breach exits with code `2`, and
   `--json` includes a `quality_gate` object with each check.
 
+### Fixed
+
+- HTTP failures with a string OpenAI error envelope now record the server
+  message instead of a generic status description.
+
 ### Tests
 
 - Cover oversized and invalid non-streaming responses and reject non-positive
