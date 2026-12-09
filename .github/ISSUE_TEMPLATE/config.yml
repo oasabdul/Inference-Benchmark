@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/oasabdul/Inference-Benchmark/security/policy
+    about: Report vulnerabilities privately; do not open a public issue.
+  - name: Usage and troubleshooting
+    url: https://github.com/oasabdul/Inference-Benchmark/blob/main/docs/troubleshooting.md
+    about: Check common endpoint, profile, and reporting problems before filing a bug.
+  - name: Documentation
+    url: https://github.com/oasabdul/Inference-Benchmark/tree/main/docs
+    about: Read the metric definitions, reporting, and reproducibility guides.

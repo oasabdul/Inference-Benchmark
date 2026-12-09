@@ -1,0 +1,86 @@
+name: Bug report
+description: Report a reproducible defect in the benchmark, reports, or CLI.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a problem. Please remove API keys,
+        prompts, completions, and private endpoint details before submitting.
+        For security vulnerabilities, use the private link on the issue chooser
+        instead of this form.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Pre-submission checks
+      options:
+        - label: I searched existing issues and the troubleshooting guide.
+          required: true
+        - label: I can reproduce this with the current `main` branch.
+          required: true
+        - label: This report contains no credentials or private prompt/completion data.
+          required: true
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: A short description of the defect.
+      placeholder: The comparison command reports an unavailable metric as stable.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Include the exact command, profile, and endpoint shape.
+      placeholder: |
+        1. Run `inference-benchmark run --profile single-user-chat ...`
+        2. Run `inference-benchmark compare ...`
+        3. Observe ...
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+      description: What did you expect to happen, and why?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+      description: What happened instead? Include the exit code and relevant output.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      description: Output of `inference-benchmark version` or the git commit.
+      placeholder: inference-benchmark 0.1.0 (commit 07eb1ec)
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Python version, OS, engine and version, GPU model, and whether the mock server was used.
+      placeholder: |
+        Python: 3.12.4
+        OS: Ubuntu 24.04
+        Engine: vLLM 0.8.5
+        GPU: 1 x NVIDIA L40S
+        Endpoint: local /v1/chat/completions
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs or artifacts
+      description: Paste bounded output or attach a redacted `run.json`/`comparison.json`.
+      render: text
+    validations:
+      required: false
