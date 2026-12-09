@@ -1,0 +1,71 @@
+name: Feature request
+description: Propose a new capability or a meaningful improvement.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Feature requests are welcome, but this project favours measurable
+        behaviour over estimated values. Proposals that add synthetic token
+        counts, inferred queue time, or unlabelled statistics will be declined.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Pre-submission checks
+      options:
+        - label: I searched existing issues and the roadmap.
+          required: true
+        - label: This request preserves measured-versus-unavailable labelling.
+          required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: What are you trying to measure, compare, or automate?
+      placeholder: I need to compare repeated runs from the same endpoint without treating noise as a regression.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe the smallest change that would solve the problem.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Existing commands, external tools, or workarounds you tried.
+    validations:
+      required: false
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - CLI or configuration
+        - Profiles or workload generation
+        - Measurement or statistics
+        - Reports or comparison
+        - Documentation
+        - Packaging or CI
+    validations:
+      required: true
+  - type: textarea
+    id: honesty
+    attributes:
+      label: Measurement and honesty impact
+      description: |
+        Explain how the proposal labels measured, derived, and unavailable
+        values. If it introduces an estimate, say so explicitly.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Links, sketches, example output, or prior art.
+    validations:
+      required: false
