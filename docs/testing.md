@@ -42,6 +42,8 @@ tests/unit/
   test_prometheus.py      snapshots, values, errors, redaction
   test_loadgen_mock.py    streaming/non-streaming, timeout, 500, malformed SSE,
                           missing usage, cancellation, open/closed loops
+  test_loadgen_errors.py  response size limit, invalid non-streaming JSON,
+                          non-positive open-loop rate
   test_reports.py         JSON/JSONL/CSV/HTML, self-containment, round-trip
   test_compare.py         compatibility, deltas, thresholds, sample sizes
   test_cli.py             all CLI commands and exit codes

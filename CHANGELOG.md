@@ -14,6 +14,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   excluded) after reports are written; a breach exits with code `2`, and
   `--json` includes a `quality_gate` object with each check.
 
+### Tests
+
+- Cover oversized and invalid non-streaming responses and reject non-positive
+  open-loop rates.
+
 ## [0.1.0] — 2026-11-28
 
 ### Added
