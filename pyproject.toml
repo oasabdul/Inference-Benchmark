@@ -37,7 +37,7 @@ dependencies = [
 telemetry = ["psutil>=5.9,<8.0"]
 dev = [
   "psutil>=5.9,<8.0",
-  "pytest>=8.2,<9.0",
+  "pytest>=8.2,<10.0",
   "pytest-asyncio>=0.24,<2.0",
   "respx>=0.21,<1.0",
   "ruff>=0.6,<1.0",
