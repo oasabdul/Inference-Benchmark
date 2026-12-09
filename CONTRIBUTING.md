@@ -18,6 +18,20 @@ uv run pytest -m "not integration and not gpu" -q
 Python 3.11+ is required. The default tests use an in-process mock server and
 need no GPU, model download, Docker image, or external service.
 
+## Pre-commit hooks
+
+The optional [pre-commit](https://pre-commit.com/) configuration runs Ruff lint
+fixes and formatting on staged Python files, matching the corresponding CI
+steps:
+
+```bash
+uvx pre-commit install
+uvx pre-commit run --all-files
+```
+
+The hooks do not run mypy or the test suite, so still run the full quality gate
+below before opening a pull request.
+
 ## Before opening a pull request
 
 - Add or update tests for behaviour changes, including missing/unavailable

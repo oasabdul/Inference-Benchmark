@@ -1,0 +1,9 @@
+# Run these hooks before every commit. They match the Ruff steps in CI.
+# Install with: uvx pre-commit install
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6
+    hooks:
+      - id: ruff
+        args: ["--fix"]
+      - id: ruff-format
