@@ -99,7 +99,7 @@ jobs:
           find examples/demo-output -name summary.csv | grep -q summary.csv
 
       - name: Upload demo reports
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: demo-reports
           path: examples/demo-output
